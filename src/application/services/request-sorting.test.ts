@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
-import type { TriageAnalysis } from "@/lib/ai/triage-schema";
-import type { PatientRequestListItem } from "@/lib/medevio/types";
-import { compareRequestsByUrgency, sortRequestsByUrgency } from "@/lib/triage/sort";
+import type { TriageAnalysis } from "@/domain/triage/triage-analysis-schema";
+import type { PatientRequestListItem } from "@/domain/models/patient-request";
+import {
+  compareRequestsByUrgency,
+  sortRequestsByUrgency,
+} from "@/application/services/request-sorting";
 
 const base = (id: string, overrides: Partial<PatientRequestListItem> = {}) =>
   ({
@@ -34,7 +37,7 @@ const triage = (urgency: TriageAnalysis["urgency"]) => ({
   oneLineSummary: "Shrnutí",
 });
 
-describe("sortRequestsByUrgency", () => {
+describe("request sorting", () => {
   it("řadí urgent před today před routine", () => {
     const items = sortRequestsByUrgency([
       { ...base("r"), triage: triage("routine") },

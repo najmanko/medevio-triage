@@ -1,9 +1,15 @@
-import type { TriageAnalysis, UrgencyBucket } from "@/lib/ai/triage-schema";
+import type {
+  TriageAnalysisInput,
+  TriageAnalyzerPort,
+} from "@/application/ports/triage-analyzer.port";
+import type {
+  TriageAnalysis,
+  UrgencyBucket,
+} from "@/domain/triage/triage-analysis-schema";
 import type {
   PatientRequestDetail,
   PatientRequestListItem,
-} from "@/lib/medevio/types";
-import { listPreviewSummary } from "@/lib/triage/sort";
+} from "@/domain/models/patient-request";
 
 const URGENT_PATTERNS =
   /bolest\s+na\s+hrudi|bolest\s+hrudi|dušnost|dechov(a|é)\s+nedostatečnost|mdl(í|ení)|bezvědom|krvácen|silná\s+bolest\s+hlavy|poranění|úraz\s+hlavy|sebevraž|suicid/i;
@@ -11,7 +17,19 @@ const URGENT_PATTERNS =
 const TODAY_PATTERNS =
   /horečk|teplota\s*(39|4\d)|dítě|dite|zvracen|průjem|akutn|zhoršen|vyrážk|vyrask|foto|fotografi/i;
 
-function collectText(request: PatientRequestDetail, messages: { text: string }[]) {
+export function listPreviewSummary(item: PatientRequestListItem): string {
+  return (
+    item.summary?.plain?.trim() ||
+    item.title ||
+    item.userECRF?.name ||
+    "Pacientský požadavek"
+  );
+}
+
+function collectText(
+  request: PatientRequestDetail,
+  messages: { text: string }[],
+) {
   const parts = [
     request.title,
     request.summary?.plain ?? "",
@@ -27,22 +45,7 @@ function collectText(request: PatientRequestDetail, messages: { text: string }[]
   return parts.join("\n");
 }
 
-export function quickListUrgency(
-  item: PatientRequestListItem,
-): Pick<TriageAnalysis, "urgency" | "oneLineSummary"> {
-  const pseudoDetail = {
-    ...item,
-    questionnaire: null,
-    messages: undefined,
-  } as PatientRequestDetail;
-  const analysis = heuristicTriageAnalysis(pseudoDetail, []);
-  return {
-    urgency: analysis.urgency,
-    oneLineSummary: listPreviewSummary(item),
-  };
-}
-
-export function heuristicTriageAnalysis(
+export function buildHeuristicAnalysis(
   request: PatientRequestDetail,
   messages: { text: string }[],
 ): TriageAnalysis {
@@ -54,9 +57,7 @@ export function heuristicTriageAnalysis(
 
   if (URGENT_PATTERNS.test(lower)) {
     urgency = "urgent";
-    if (/hrudi|hrud/.test(lower)) {
-      redFlags.push("Bolest na hrudi");
-    }
+    if (/hrudi|hrud/.test(lower)) redFlags.push("Bolest na hrudi");
     if (/dušnost|dech/.test(lower)) {
       redFlags.push("Dušnost / dechové potíže");
     }
@@ -80,8 +81,7 @@ export function heuristicTriageAnalysis(
   }
 
   const categoryLabel = request.userECRF?.name ?? "Obecný požadavek";
-
-  const suggestedReplyCs = buildReply(request, urgency, redFlags);
+  const suggestedReplyCs = buildSuggestedReply(request, urgency, redFlags);
 
   return {
     urgency,
@@ -103,7 +103,7 @@ export function heuristicTriageAnalysis(
   };
 }
 
-function buildReply(
+function buildSuggestedReply(
   request: PatientRequestDetail,
   urgency: UrgencyBucket,
   redFlags: string[],
@@ -123,4 +123,29 @@ function buildReply(
   }
 
   return `Dobrý den, ${name}, děkujeme za zprávu. Váš požadavek evidujeme a odpovíme co nejdříve v rámci ordinačních hodin. S pozdravem, tým kliniky`;
+}
+
+export class HeuristicTriageAnalyzer implements TriageAnalyzerPort {
+  readonly id = "heuristic" as const;
+
+  isAvailable() {
+    return true;
+  }
+
+  async analyze(input: TriageAnalysisInput) {
+    return buildHeuristicAnalysis(input.request, input.messages);
+  }
+}
+
+export function quickListUrgency(item: PatientRequestListItem) {
+  const pseudoDetail = {
+    ...item,
+    questionnaire: null,
+    messages: undefined,
+  } as PatientRequestDetail;
+  const analysis = buildHeuristicAnalysis(pseudoDetail, []);
+  return {
+    urgency: analysis.urgency,
+    oneLineSummary: listPreviewSummary(item),
+  };
 }

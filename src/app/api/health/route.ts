@@ -1,14 +1,13 @@
-import { headers } from "next/headers";
 import { NextResponse } from "next/server";
-import { medevioService } from "@/lib/medevio/service";
+import { getApplication } from "@/composition/create-application";
 
 export async function GET() {
-  await headers();
-  const health = await medevioService.healthCheck();
+  const app = getApplication();
+  const health = await app.medevio.healthCheck();
   return NextResponse.json({
     ok: health.ok,
     mode: health.mode,
-    demo: medevioService.isDemo(),
+    demo: health.mode === "demo",
     user: health.user,
   });
 }

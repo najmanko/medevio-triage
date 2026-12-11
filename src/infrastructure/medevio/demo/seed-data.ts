@@ -2,7 +2,7 @@ import type {
   MedevioTag,
   PatientRequestDetail,
   PatientRequestMessage,
-} from "@/lib/medevio/types";
+} from "@/domain/models/patient-request";
 
 export const DEMO_TAGS: MedevioTag[] = [
   {

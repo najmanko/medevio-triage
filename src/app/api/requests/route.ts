@@ -1,25 +1,17 @@
-import { headers } from "next/headers";
 import { NextResponse } from "next/server";
-import { quickListUrgency } from "@/lib/ai/heuristic";
 import { isAuthenticated } from "@/lib/auth/session";
-import { medevioService } from "@/lib/medevio/service";
-import { sortRequestsByUrgency } from "@/lib/triage/sort";
+import { getApplication } from "@/composition/create-application";
 
 export async function GET() {
-  await headers();
   if (!(await isAuthenticated())) {
     return NextResponse.json({ error: "Neautorizováno" }, { status: 401 });
   }
 
-  const rows = await medevioService.searchActiveRequests();
-  const enriched = rows.map((row) => ({
-    ...row,
-    triage: quickListUrgency(row),
-  }));
-  const sorted = sortRequestsByUrgency(enriched);
+  const app = getApplication();
+  const requests = await app.requestQueue.listPrioritized();
 
   return NextResponse.json({
-    demo: medevioService.isDemo(),
-    requests: sorted,
+    demo: app.requestQueue.isDemo(),
+    requests,
   });
 }

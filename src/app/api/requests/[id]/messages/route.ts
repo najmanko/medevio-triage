@@ -1,13 +1,11 @@
 import { randomUUID } from "crypto";
-import { headers } from "next/headers";
 import { NextResponse } from "next/server";
+import { getApplication } from "@/composition/create-application";
 import { isAuthenticated } from "@/lib/auth/session";
-import { medevioService } from "@/lib/medevio/service";
 
 type Params = { params: Promise<{ id: string }> };
 
 export async function POST(request: Request, { params }: Params) {
-  await headers();
   if (!(await isAuthenticated())) {
     return NextResponse.json({ error: "Neautorizováno" }, { status: 401 });
   }
@@ -23,7 +21,7 @@ export async function POST(request: Request, { params }: Params) {
   }
 
   try {
-    const messages = await medevioService.sendMessage(
+    const messages = await getApplication().medevio.sendMessage(
       id,
       body.text.trim(),
       body.clientMessageId ?? randomUUID(),

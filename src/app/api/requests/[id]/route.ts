@@ -1,35 +1,33 @@
-import { headers } from "next/headers";
 import { NextResponse } from "next/server";
-import { analyzePatientRequest } from "@/lib/ai/analyze";
+import { getApplication } from "@/composition/create-application";
 import { isAuthenticated } from "@/lib/auth/session";
-import { medevioService } from "@/lib/medevio/service";
 
 type Params = { params: Promise<{ id: string }> };
 
 export async function GET(_request: Request, { params }: Params) {
-  await headers();
   if (!(await isAuthenticated())) {
     return NextResponse.json({ error: "Neautorizováno" }, { status: 401 });
   }
 
   const { id } = await params;
+  const app = getApplication();
 
   try {
     const [detail, messages, otherRequests, tags] = await Promise.all([
-      medevioService.getRequestDetail(id),
-      medevioService.listMessages(id),
-      medevioService.listOtherPatientRequests(id),
-      medevioService.listTags(),
+      app.medevio.getRequestDetail(id),
+      app.medevio.listMessages(id),
+      app.medevio.listOtherPatientRequests(id),
+      app.medevio.listTags(),
     ]);
 
-    const { analysis, source } = await analyzePatientRequest({
-      request: { ...detail, questionnaire: detail.questionnaire },
+    const { analysis, source } = await app.triageAnalysis.analyze({
+      request: detail,
       messages,
       tags,
     });
 
     return NextResponse.json({
-      demo: medevioService.isDemo(),
+      demo: app.medevio.mode === "demo",
       request: detail,
       messages,
       otherRequests,
@@ -43,7 +41,6 @@ export async function GET(_request: Request, { params }: Params) {
 }
 
 export async function PATCH(request: Request, { params }: Params) {
-  await headers();
   if (!(await isAuthenticated())) {
     return NextResponse.json({ error: "Neautorizováno" }, { status: 401 });
   }
@@ -56,7 +53,7 @@ export async function PATCH(request: Request, { params }: Params) {
   };
 
   try {
-    const updated = await medevioService.patchRequest(id, body);
+    const updated = await getApplication().medevio.patchRequest(id, body);
     return NextResponse.json({ request: updated });
   } catch {
     return NextResponse.json({ error: "Nepodařilo se upravit požadavek" }, { status: 400 });

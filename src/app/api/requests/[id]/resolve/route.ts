@@ -1,12 +1,10 @@
-import { headers } from "next/headers";
 import { NextResponse } from "next/server";
+import { getApplication } from "@/composition/create-application";
 import { isAuthenticated } from "@/lib/auth/session";
-import { medevioService } from "@/lib/medevio/service";
 
 type Params = { params: Promise<{ id: string }> };
 
 export async function PUT(_request: Request, { params }: Params) {
-  await headers();
   if (!(await isAuthenticated())) {
     return NextResponse.json({ error: "Neautorizováno" }, { status: 401 });
   }
@@ -14,7 +12,7 @@ export async function PUT(_request: Request, { params }: Params) {
   const { id } = await params;
 
   try {
-    const result = await medevioService.resolveRequest(id);
+    const result = await getApplication().medevio.resolveRequest(id);
     return NextResponse.json(result);
   } catch {
     return NextResponse.json({ error: "Vyřešení se nezdařilo" }, { status: 400 });

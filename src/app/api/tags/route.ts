@@ -1,13 +1,11 @@
-import { headers } from "next/headers";
 import { NextResponse } from "next/server";
+import { getApplication } from "@/composition/create-application";
 import { isAuthenticated } from "@/lib/auth/session";
-import { medevioService } from "@/lib/medevio/service";
 
 export async function GET() {
-  await headers();
   if (!(await isAuthenticated())) {
     return NextResponse.json({ error: "Neautorizováno" }, { status: 401 });
   }
-  const tags = await medevioService.listTags();
+  const tags = await getApplication().medevio.listTags();
   return NextResponse.json({ tags });
 }
