@@ -1,0 +1,168 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "../styles/medevio-tokens.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--medevio-font-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-heading: var(--medevio-font-heading);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-urgency-urgent: var(--medevio-urgent);
+  --color-urgency-today: var(--medevio-today);
+  --color-urgency-routine: var(--medevio-routine);
+  --color-urgency-urgent-foreground: var(--medevio-urgent-foreground);
+  --color-urgency-today-foreground: var(--medevio-today-foreground);
+  --color-urgency-routine-foreground: var(--medevio-routine-foreground);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: var(--medevio-radius-button);
+  --radius-lg: var(--medevio-radius-card);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  --background: var(--medevio-page-bg);
+  --foreground: var(--medevio-text-primary);
+  --card: var(--medevio-surface);
+  --card-foreground: var(--medevio-text-primary);
+  --popover: var(--medevio-surface);
+  --popover-foreground: var(--medevio-text-primary);
+  --primary: var(--medevio-brand-teal);
+  --primary-foreground: #ffffff;
+  --secondary: var(--medevio-surface-muted);
+  --secondary-foreground: var(--medevio-text-secondary);
+  --muted: var(--medevio-surface-muted);
+  --muted-foreground: var(--medevio-text-muted);
+  --accent: var(--medevio-surface-teal);
+  --accent-foreground: var(--medevio-brand-teal);
+  --destructive: var(--medevio-danger);
+  --border: var(--medevio-border);
+  --input: var(--medevio-border);
+  --ring: var(--medevio-indigo);
+  --chart-1: var(--medevio-brand-teal);
+  --chart-2: var(--medevio-indigo);
+  --chart-3: var(--medevio-brand-mint);
+  --chart-4: var(--medevio-today);
+  --chart-5: var(--medevio-urgent);
+  --radius: 0.75rem;
+  --sidebar: var(--medevio-surface);
+  --sidebar-foreground: var(--medevio-text-primary);
+  --sidebar-primary: var(--medevio-brand-teal);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: var(--medevio-surface-teal);
+  --sidebar-accent-foreground: var(--medevio-text-primary);
+  --sidebar-border: var(--medevio-border);
+  --sidebar-ring: var(--medevio-indigo);
+}
+
+.dark {
+  --background: #1d1f32;
+  --foreground: #fdfdfe;
+  --card: #252838;
+  --card-foreground: #fdfdfe;
+  --popover: #252838;
+  --popover-foreground: #fdfdfe;
+  --primary: var(--medevio-brand-teal);
+  --primary-foreground: #ffffff;
+  --secondary: #2f3348;
+  --secondary-foreground: #fdfdfe;
+  --muted: #2f3348;
+  --muted-foreground: #a8a9b8;
+  --accent: #2f3348;
+  --accent-foreground: var(--medevio-brand-mint);
+  --destructive: #f87171;
+  --border: #3c3f55;
+  --input: #3c3f55;
+  --ring: #7c8adb;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+  h1,
+  h2,
+  h3,
+  .font-heading {
+    font-family: var(--medevio-font-heading);
+  }
+}
+
+@layer components {
+  .medevio-card {
+    border-radius: var(--medevio-radius-card);
+    border: 1px solid var(--border);
+    background: var(--card);
+    box-shadow: var(--medevio-shadow-card);
+  }
+
+  .medevio-queue-item {
+    @apply w-full px-4 py-3 text-left transition-colors;
+  }
+
+  .medevio-queue-item:hover {
+    background: var(--medevio-surface-muted);
+  }
+
+  .medevio-queue-item[data-selected="true"] {
+    background: var(--medevio-surface-teal);
+    box-shadow: inset 3px 0 0 0 var(--medevio-brand-teal);
+  }
+
+  .medevio-inset-panel {
+    border-radius: var(--medevio-radius-input);
+    border: 1px solid var(--border);
+    background: var(--card);
+  }
+
+  .medevio-message-patient {
+    background: var(--medevio-surface-muted);
+    color: var(--medevio-text-primary);
+  }
+
+  .medevio-message-staff {
+    background: var(--medevio-surface-teal-strong);
+    color: var(--medevio-text-primary);
+  }
+}
