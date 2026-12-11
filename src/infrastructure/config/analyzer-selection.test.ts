@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { AppConfig } from "@/infrastructure/config/app-config";
-import { selectAnalyzerBackend } from "@/infrastructure/config/analyzer-selection";
+import {
+  isGatewayAnalyzerAvailable,
+  selectAnalyzerBackend,
+} from "@/infrastructure/config/analyzer-selection";
 
 const base: AppConfig = {
   medevio: {
@@ -9,6 +12,7 @@ const base: AppConfig = {
     isDemo: true,
   },
   aiModel: "google/gemini-2.5-flash",
+  isVercel: false,
 };
 
 describe("selectAnalyzerBackend", () => {
@@ -22,13 +26,23 @@ describe("selectAnalyzerBackend", () => {
     ).toBe("openai");
   });
 
-  it("použije gateway bez vendor klíčů", () => {
+  it("použije gateway s AI_GATEWAY_API_KEY", () => {
     expect(
       selectAnalyzerBackend({ ...base, aiGatewayApiKey: "gw" }),
     ).toBe("gateway");
   });
 
+  it("použije gateway na Vercelu bez explicitního klíče", () => {
+    expect(selectAnalyzerBackend({ ...base, isVercel: true })).toBe("gateway");
+  });
+
   it("spadne na heuristiku bez LLM konfigurace", () => {
     expect(selectAnalyzerBackend(base)).toBe("heuristic");
+  });
+});
+
+describe("isGatewayAnalyzerAvailable", () => {
+  it("je dostupný na Vercelu", () => {
+    expect(isGatewayAnalyzerAvailable({ ...base, isVercel: true })).toBe(true);
   });
 });

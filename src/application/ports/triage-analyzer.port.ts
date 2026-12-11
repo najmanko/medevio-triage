@@ -6,7 +6,6 @@ import type {
 } from "@/domain/models/patient-request";
 
 export type AnalysisSourceId =
-  | "cache"
   | "heuristic"
   | "openai"
   | "anthropic"

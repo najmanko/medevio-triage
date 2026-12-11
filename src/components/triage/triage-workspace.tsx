@@ -3,7 +3,9 @@
 import { AlertTriangle, Bot, CheckCircle2, Loader2, Send } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { TriageAppShell } from "@/components/layout/triage-app-shell";
+import { AnalysisSourceBadge } from "@/components/triage/analysis-source-badge";
 import { UrgencyBadge } from "@/components/triage/urgency-badge";
+import type { AnalysisSourceId } from "@/application/ports/triage-analyzer.port";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -30,7 +32,7 @@ type DetailResponse = {
   otherRequests: PatientRequestListItem[];
   tags: MedevioTag[];
   analysis: TriageAnalysis;
-  analysisSource: string;
+  analysisSource: AnalysisSourceId;
 };
 
 export function TriageWorkspace({ initialRequestId }: { initialRequestId?: string }) {
@@ -300,11 +302,12 @@ export function TriageWorkspace({ initialRequestId }: { initialRequestId?: strin
               <div className="grid gap-4 lg:grid-cols-2">
                 <Card>
                   <CardHeader className="pb-2">
-                    <CardTitle className="flex items-center gap-2 text-base">
+                    <CardTitle className="flex flex-wrap items-center gap-2 text-base">
                       <Bot className="size-4" /> AI panel
+                      <AnalysisSourceBadge source={detail.analysisSource} />
                     </CardTitle>
                     <p className="text-xs text-muted-foreground">
-                      Zdroj: {detail.analysisSource} · AI pouze doporučuje — nic neodesílá samo
+                      AI pouze doporučuje — nic neodesílá samo
                     </p>
                   </CardHeader>
                   <CardContent className="space-y-3 text-sm">

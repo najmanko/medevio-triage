@@ -1,8 +1,10 @@
-import type { AnalysisCachePort } from "@/application/ports/analysis-cache.port";
-import type { TriageAnalysis } from "@/domain/triage/triage-analysis-schema";
+import type {
+  AnalysisCacheEntry,
+  AnalysisCachePort,
+} from "@/application/ports/analysis-cache.port";
 
 const globalState = globalThis as unknown as {
-  __triageAnalysisCache?: Map<string, TriageAnalysis>;
+  __triageAnalysisCache?: Map<string, AnalysisCacheEntry>;
 };
 
 export class InMemoryAnalysisCache implements AnalysisCachePort {
@@ -17,7 +19,7 @@ export class InMemoryAnalysisCache implements AnalysisCachePort {
     return this.getMap().get(key) ?? null;
   }
 
-  async set(key: string, analysis: TriageAnalysis) {
-    this.getMap().set(key, analysis);
+  async set(key: string, entry: AnalysisCacheEntry) {
+    this.getMap().set(key, entry);
   }
 }

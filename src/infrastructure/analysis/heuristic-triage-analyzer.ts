@@ -10,6 +10,9 @@ import type {
   PatientRequestDetail,
   PatientRequestListItem,
 } from "@/domain/models/patient-request";
+import { buildMissingInformation } from "@/infrastructure/analysis/heuristic/missing-information";
+import { buildReplyContext } from "@/infrastructure/analysis/heuristic/reply-context";
+import { renderSuggestedReply } from "@/infrastructure/analysis/heuristic/reply-registry";
 
 const URGENT_PATTERNS =
   /bolest\s+na\s+hrudi|bolest\s+hrudi|dušnost|dechov(a|é)\s+nedostatečnost|mdl(í|ení)|bezvědom|krvácen|silná\s+bolest\s+hlavy|poranění|úraz\s+hlavy|sebevraž|suicid/i;
@@ -26,7 +29,7 @@ export function listPreviewSummary(item: PatientRequestListItem): string {
   );
 }
 
-function collectText(
+export function collectAnalysisText(
   request: PatientRequestDetail,
   messages: { text: string }[],
 ) {
@@ -49,7 +52,7 @@ export function buildHeuristicAnalysis(
   request: PatientRequestDetail,
   messages: { text: string }[],
 ): TriageAnalysis {
-  const blob = collectText(request, messages);
+  const blob = collectAnalysisText(request, messages);
   const lower = blob.toLowerCase();
 
   let urgency: UrgencyBucket = "routine";
@@ -70,18 +73,16 @@ export function buildHeuristicAnalysis(
 
   if (request.priority === 1) urgency = "urgent";
 
-  const missingInformation: string[] = [];
-  if (/foto|příloh|přiložil/.test(lower) && !/vidím|náhled/.test(lower)) {
-    missingInformation.push("Upřesnit, zda je fotografie dostatečně čitelná");
-  }
-  if (/recept|metformin|euthyrox/i.test(lower)) {
-    missingInformation.push(
-      "Ověřit aktuální dávkování a datum poslední kontroly",
-    );
-  }
-
+  const missingInformation = buildMissingInformation(lower, request);
   const categoryLabel = request.userECRF?.name ?? "Obecný požadavek";
-  const suggestedReplyCs = buildSuggestedReply(request, urgency, redFlags);
+  const replyContext = buildReplyContext(
+    request,
+    messages,
+    urgency,
+    redFlags,
+    collectAnalysisText,
+  );
+  const suggestedReplyCs = renderSuggestedReply(replyContext);
 
   return {
     urgency,
@@ -101,28 +102,6 @@ export function buildHeuristicAnalysis(
           ? "Akutnější příznaky nebo nepřečtená zpráva – doporučeno vyřídit dnes."
           : "Standardní požadavek bez okamžitých varovných příznaků.",
   };
-}
-
-function buildSuggestedReply(
-  request: PatientRequestDetail,
-  urgency: UrgencyBucket,
-  redFlags: string[],
-): string {
-  const name = request.patient.name;
-
-  if (urgency === "urgent" && redFlags.some((f) => /hrudi|dušnost/i.test(f))) {
-    return `Dobrý den, pane/paní ${request.patient.surname}, děkujeme za zprávu. Při bolesti na hrudi a dušnosti nečekejte na chat – pokud příznaky přetrvávají, volejte 155 nebo jděte na nejbližší pohotovost. Současně vás co nejdříve kontaktuje lékař naší ordinace. Tým kliniky`;
-  }
-
-  if (/recept/i.test(request.title + request.userECRF.name)) {
-    return `Dobrý den, ${name}, děkujeme za žádost o recept. Ověříme dokumentaci a e-recept vám zašleme v aplikaci, jakmile bude vystaven. Mějte prosím připravené aktuální dávkování. S pozdravem, tým kliniky`;
-  }
-
-  if (/neschopen/i.test(request.title)) {
-    return `Dobrý den, ${name}, žádost o pracovní neschopnost předáme ošetřujícímu lékaři. Pokud budeme potřebovat doplnit údaje, ozveme se v chatu. S pozdravem, tým kliniky`;
-  }
-
-  return `Dobrý den, ${name}, děkujeme za zprávu. Váš požadavek evidujeme a odpovíme co nejdříve v rámci ordinačních hodin. S pozdravem, tým kliniky`;
 }
 
 export class HeuristicTriageAnalyzer implements TriageAnalyzerPort {

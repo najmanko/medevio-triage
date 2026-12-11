@@ -9,16 +9,20 @@ import type {
 } from "@/application/ports/triage-analyzer.port";
 import { triageAnalysisSchema } from "@/domain/triage/triage-analysis-schema";
 import type { AppConfig } from "@/infrastructure/config/app-config";
-import type { AnalyzerBackend } from "@/infrastructure/config/analyzer-selection";
+import {
+  type AnalyzerBackend,
+  isGatewayAnalyzerAvailable,
+} from "@/infrastructure/config/analyzer-selection";
 
 const SYSTEM_PROMPT = `Jsi asistent pro českou ordinaci používající Medevio. Pomáháš sestře/lékaři třídit pacientské požadavky.
 Pravidla:
-- Neposkytuj diagnózu ani konkrétní léčbu; buď konzervativní.
+- Neposkytuj diagnózu ani konkrétní dávkování léků v mg; obecná bezpečná domácí péče a varovné příznaky jsou v pořádku.
 - Red flags (bolest na hrudi, dušnost, mdlení, silné krvácení, suicidalita) → urgency "urgent".
 - Dětská horečka, akutní zhoršení → spíše "today".
 - Recepty, očkování, administrativa → "routine" pokud není akutní obraz.
-- suggestedReplyCs musí být v češtině, empatická, vhodná pro odeslání pacientovi po úpravě lékařem.
-- Nikdy neurčuj, že zpráva byla odeslána; je to jen návrh.`;
+- suggestedReplyCs musí být v češtině, konkrétní a akční: domácí péče, kdy volat 155, doplňující otázky, další krok ordinace. Nikdy jen holé potvrzení přijetí zprávy.
+- U dětských případů piš rodiči (ne oslovuj dítě).
+- Nikdy neurčuj, že zpráva byla odeslána; je to jen návrh pro personál.`;
 
 export class LlmTriageAnalyzer implements TriageAnalyzerPort {
   readonly id: AnalysisSourceId;
@@ -37,9 +41,7 @@ export class LlmTriageAnalyzer implements TriageAnalyzerPort {
       case "anthropic":
         return Boolean(this.config.anthropicApiKey);
       case "gateway":
-        return Boolean(
-          this.config.aiGatewayApiKey || this.config.vercelOidcToken,
-        );
+        return isGatewayAnalyzerAvailable(this.config);
       default:
         return false;
     }

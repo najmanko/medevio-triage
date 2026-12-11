@@ -26,7 +26,8 @@ export interface AppConfig {
   openaiApiKey?: string;
   anthropicApiKey?: string;
   aiGatewayApiKey?: string;
-  vercelOidcToken?: string;
+  /** True on Vercel — AI Gateway OIDC is resolved by createGateway() at request time. */
+  isVercel: boolean;
 }
 
 export function resolveMedevioConnection(
@@ -70,7 +71,7 @@ export function loadAppConfig(): AppConfig {
     openaiApiKey: readEnv("OPENAI_API_KEY"),
     anthropicApiKey: readEnv("ANTHROPIC_API_KEY"),
     aiGatewayApiKey: readEnv("AI_GATEWAY_API_KEY"),
-    vercelOidcToken: readEnv("VERCEL_OIDC_TOKEN"),
+    isVercel: readEnv("VERCEL") === "1" || Boolean(readEnv("VERCEL")),
   };
 }
 
@@ -79,6 +80,6 @@ export function hasLlmBackend(config: AppConfig): boolean {
     config.openaiApiKey ||
       config.anthropicApiKey ||
       config.aiGatewayApiKey ||
-      config.vercelOidcToken,
+      config.isVercel,
   );
 }
