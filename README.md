@@ -1,46 +1,53 @@
 # Triage (Medevio)
 
-AI asistovaná fronta pacientských požadavků pro lékaře a sestry — rozšíření pro [Medevio](https://medevio.cz). Nasazení na **Vercel** (zero-config Next.js).
+AI-assisted queue for patient requests in [Medevio](https://medevio.cz)—built for clinic staff (physicians and nurses). Deployed on **Vercel** with zero-config Next.js.
 
-## Pro koho a proč
+## What it does and who it is for
 
-Ordinace denně řeší desítky zpráv v Medeviu. **Triage** sjednocuje aktivní požadavky do prioritní fronty, nabízí AI shrnutí s varovnými příznaky a návrh odpovědi v češtině. **Žádná zpráva se neodesílá bez potvrzení člověkem.**
+Clinics handle dozens of inbound patient messages every day. **Triage** pulls active requests into a single prioritized queue, surfaces AI-generated summaries (including possible red flags), and suggests a reply draft in Czech for staff to review. **No message is sent without explicit human confirmation**—the UI is human-in-the-loop by design.
 
-## Architektura a Clean Code
+The product UI remains in Czech; this README is for engineers and reviewers.
 
-Vrstvená struktura s **dependency inversion** — UI a route handlery závisí na portech, konkrétní implementace se skládají v jednom místě:
+## Architecture and Clean Code
+
+Layered design with **dependency inversion**: the UI and API route handlers depend on application ports; concrete adapters are wired in one composition root.
 
 ```
 src/
-  domain/              # typy domény, Zod schéma analýzy, doménové chyby
+  domain/              # Domain models, triage Zod schema, domain errors
   application/
     ports/             # MedevioGateway, TriageAnalyzer, cache, demo store
-    services/          # RequestQueueService, TriageAnalysisService, řazení
+    services/          # RequestQueueService, TriageAnalysisService, sorting
   infrastructure/
-    medevio/           # Live HTTP klient + demo implementace stejného portu
-    analysis/          # Heuristický a LLM analyzátor (AI SDK + Gateway)
-    persistence/       # In-memory demo store / cache (vyměnitelné později)
-    config/            # načtení env, výběr LLM backendu
+    medevio/           # Live HTTP client + demo implementation of the same port
+    analysis/          # Heuristic and LLM analyzers (AI SDK + Gateway)
+    persistence/       # In-memory demo store / analysis cache (swappable)
+    config/            # Env loading, LLM backend selection
   composition/         # createApplication() — composition root
-  app/ + components/   # Next.js UI a tenké API routy
+  app/ + components/   # Next.js UI and thin API routes
 ```
 
-Principy:
+Principles:
 
-- **SRP:** každá třída má jednu odpovědnost (transport HTTP ≠ demo logika ≠ analýza).
-- **Otevřené porty:** `MedevioGateway`, `DemoRequestStorePort`, `TriageAnalyzerPort`, `AnalysisCachePort`.
-- **Skládání závislostí:** `getApplication()` v `composition/create-application.ts`.
-- **Deterministický fallback:** heuristika vždy dostupná; LLM jen při konfiguraci.
+- **Single responsibility:** HTTP transport, demo logic, and triage analysis are separate.
+- **Ports:** `MedevioGateway`, `DemoRequestStorePort`, `TriageAnalyzerPort`, `AnalysisCachePort`.
+- **Composition root:** `getApplication()` in `composition/create-application.ts`.
+- **Deterministic fallback:** heuristic analysis always available; LLM used only when configured.
 
-### AI
+### AI backends
 
-Pořadí backendu: `OPENAI_API_KEY` → `ANTHROPIC_API_KEY` → **Vercel AI Gateway** (`AI_GATEWAY_API_KEY` / OIDC na Vercelu) → heuristika.
+Priority: `OPENAI_API_KEY` → `ANTHROPIC_API_KEY` → **Vercel AI Gateway** (`AI_GATEWAY_API_KEY` locally, OIDC on Vercel) → heuristic fallback.
 
-### Demo data
+### Demo vs live Medevio
 
-Bez `MEDEVIO_API_KEY` se použije `DemoMedevioGateway` s fiktivními českými scénáři. Stav drží `InMemoryDemoRequestStore` (lze nahradit jinou implementací `DemoRequestStorePort`, např. KV/DB).
+| Mode | Condition | Behavior |
+|------|-----------|----------|
+| **Demo** | `MEDEVIO_API_KEY` unset | `DemoMedevioGateway` with fictional Czech scenarios; state in `InMemoryDemoRequestStore` (implement `DemoRequestStorePort` to persist elsewhere). |
+| **Live** | `MEDEVIO_API_KEY` set | `LiveMedevioGateway` calls the Medevio external API for the configured clinic. |
 
-## Spuštění
+`MEDEVIO_API_BASE` and `MEDEVIO_CLINIC_SLUG` target the clinic API root (sensible dev defaults exist in code).
+
+## Local setup
 
 ```bash
 pnpm install
@@ -53,26 +60,45 @@ pnpm test
 pnpm build
 ```
 
-Deploy: propojte repo s Vercel, nastavte env/secrety v dashboardu, push na `main` (nebo PR preview).
+Open the app at `http://localhost:3000`. Optional `APP_PASSWORD` enables a simple shared-password gate (see env table).
 
-## Proměnné prostředí
+## Environment variables
 
-| Proměnná | Popis |
-|----------|--------|
-| `MEDEVIO_API_KEY` | Bearer token; bez něj demo |
-| `MEDEVIO_API_BASE` / `MEDEVIO_CLINIC_SLUG` | Klinika (dev default v kódu) |
-| `APP_PASSWORD` | Volitelná brána |
-| `AI_GATEWAY_API_KEY` | Lokálně; na Vercelu OIDC |
-| `AI_MODEL` | Výchozí `google/gemini-2.5-flash` |
-| `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` | Volitelná přednost před gateway |
+| Variable | Description |
+|----------|-------------|
+| `MEDEVIO_API_KEY` | Bearer token for Medevio; omit for demo mode |
+| `MEDEVIO_API_BASE` | Clinic API base URL |
+| `MEDEVIO_CLINIC_SLUG` | Clinic slug segment |
+| `APP_PASSWORD` | Optional access gate; empty = open |
+| `AI_GATEWAY_API_KEY` | Vercel AI Gateway key for local dev; on Vercel, OIDC is used when available |
+| `AI_MODEL` | Model id; default `google/gemini-2.5-flash` |
+| `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` | Optional; take precedence over the gateway when set |
 
-## Bezpečnost
+Medevio and AI secrets are server-only (Route Handlers).
 
-- Human-in-the-loop v UI.
-- Medevio klíč pouze na serveru (Route Handlers).
-- Demo data jsou fiktivní.
+## Deploy on Vercel
 
-## Reference
+1. Import this repository in Vercel (e.g. personal account).
+2. Set environment variables in the project dashboard (`MEDEVIO_API_KEY`, optional `APP_PASSWORD`, gateway or vendor AI keys as needed).
+3. Deploy from `main` or use a PR preview deployment.
+
+No Wrangler, OpenNext, or KV configuration is required.
+
+## Launch URL (`/launch`)
+
+Entry point for future Medevio-signed deep links. Public route (no app password).
+
+- `GET /launch?patientRequestId=<uuid>` redirects to `/` with `?request=<uuid>` so the triage UI opens on that request.
+
+Example: `https://your-app.vercel.app/launch?patientRequestId=550e8400-e29b-41d4-a716-446655440000`
+
+## Security notes
+
+- Human-in-the-loop for outbound messages and resolve actions.
+- Medevio credentials never exposed to the browser.
+- Demo patient data is fictional.
+
+## References
 
 - [Medevio API](https://developers.medevio.cz/medevio-api)
 - [Vercel AI Gateway](https://vercel.com/docs/ai-gateway)
