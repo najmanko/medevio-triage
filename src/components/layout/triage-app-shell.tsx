@@ -6,10 +6,16 @@ import { Button } from "@/components/ui/button";
 type TriageAppShellProps = {
   demo: boolean;
   onRefresh?: () => void;
+  headerActions?: ReactNode;
   children: ReactNode;
 };
 
-export function TriageAppShell({ demo, onRefresh, children }: TriageAppShellProps) {
+export function TriageAppShell({
+  demo,
+  onRefresh,
+  headerActions,
+  children,
+}: TriageAppShellProps) {
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <header className="border-b border-border bg-card shadow-[var(--medevio-shadow-header)]">
@@ -25,7 +31,8 @@ export function TriageAppShell({ demo, onRefresh, children }: TriageAppShellProp
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {headerActions}
             <DataModeBadge demo={demo} />
             {onRefresh ? (
               <Button variant="outline" size="sm" onClick={onRefresh}>

@@ -2,7 +2,10 @@
 
 import { AlertTriangle, Bot, CheckCircle2, Loader2, Send } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import type { SimulatePatientRequestResult } from "@/application/use-cases/simulate-patient-request.use-case";
+import { sortRequestsByUrgency } from "@/application/services/request-sorting";
 import { TriageAppShell } from "@/components/layout/triage-app-shell";
+import { SimulatePatientRequestDialog } from "@/components/triage/simulate-patient-request-dialog";
 import { AnalysisSourceBadge } from "@/components/triage/analysis-source-badge";
 import { UrgencyBadge } from "@/components/triage/urgency-badge";
 import type { AnalysisSourceId } from "@/application/ports/triage-analyzer.port";
@@ -140,6 +143,31 @@ export function TriageWorkspace({ initialRequestId }: { initialRequestId?: strin
     }
   }
 
+  const applySimulationResult = useCallback(
+    (result: SimulatePatientRequestResult) => {
+      setDemo(true);
+      setRequests((prev) =>
+        sortRequestsByUrgency([
+          result.request,
+          ...prev.filter((r) => r.id !== result.request.id),
+        ]),
+      );
+      setSelectedId(result.request.id);
+      setDetail({
+        demo: true,
+        request: result.detailRequest,
+        messages: result.messages,
+        otherRequests: result.otherRequests,
+        tags: result.tags,
+        analysis: result.analysis,
+        analysisSource: result.analysisSource,
+      });
+      setReply(result.analysis.suggestedReplyCs);
+      setError(null);
+    },
+    [],
+  );
+
   async function resolveRequest() {
     if (!selectedId) return;
     setActionBusy(true);
@@ -159,7 +187,15 @@ export function TriageWorkspace({ initialRequestId }: { initialRequestId?: strin
   }
 
   return (
-  <TriageAppShell demo={demo} onRefresh={() => void loadList()}>
+  <TriageAppShell
+      demo={demo}
+      onRefresh={() => void loadList()}
+      headerActions={
+        demo ? (
+          <SimulatePatientRequestDialog onSimulated={applySimulationResult} />
+        ) : null
+      }
+    >
       {error && (
         <div className="mx-auto w-full max-w-7xl px-4 pt-3">
           <Alert variant="destructive">

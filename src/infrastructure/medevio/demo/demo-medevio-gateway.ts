@@ -1,5 +1,8 @@
 import type { MedevioGateway } from "@/application/ports/medevio-gateway.port";
 import type { DemoRequestStorePort } from "@/application/ports/demo-request-store.port";
+import type { PatientRequestSimulationPort } from "@/application/ports/patient-request-simulation.port";
+import type { SimulatePatientRequestInput } from "@/domain/demo/simulate-patient-request-schema";
+import { buildSimulatedStoredRequest } from "@/infrastructure/medevio/demo/build-simulated-request";
 import type {
   MedevioTag,
   PatientRequestDetail,
@@ -16,7 +19,9 @@ function toListItem(
   return rest;
 }
 
-export class DemoMedevioGateway implements MedevioGateway {
+export class DemoMedevioGateway
+  implements MedevioGateway, PatientRequestSimulationPort
+{
   readonly mode = "demo" as const;
 
   constructor(private readonly store: DemoRequestStorePort) {}
@@ -51,6 +56,14 @@ export class DemoMedevioGateway implements MedevioGateway {
   async searchActiveRequests() {
     const rows = await this.activeRequests();
     return rows.map(toListItem);
+  }
+
+  async createSimulatedPatientRequest(input: SimulatePatientRequestInput) {
+    const store = await this.store.load();
+    const stored = buildSimulatedStoredRequest(input);
+    store.set(stored.id, stored);
+    await this.store.save(store);
+    return this.getRequestDetail(stored.id);
   }
 
   async getRequestDetail(id: string) {

@@ -1,5 +1,7 @@
+import type { PatientRequestSimulationPort } from "@/application/ports/patient-request-simulation.port";
 import { RequestQueueService } from "@/application/services/request-queue.service";
 import { TriageAnalysisService } from "@/application/services/triage-analysis.service";
+import { SimulatePatientRequestUseCase } from "@/application/use-cases/simulate-patient-request.use-case";
 import type { MedevioGateway } from "@/application/ports/medevio-gateway.port";
 import { HeuristicTriageAnalyzer } from "@/infrastructure/analysis/heuristic-triage-analyzer";
 import { LlmTriageAnalyzer } from "@/infrastructure/analysis/llm-triage-analyzer";
@@ -18,13 +20,24 @@ export interface Application {
   medevio: MedevioGateway;
   requestQueue: RequestQueueService;
   triageAnalysis: TriageAnalysisService;
+  simulatePatientRequest: SimulatePatientRequestUseCase;
 }
 
-function createMedevioGateway(config: AppConfig): MedevioGateway {
+function createMedevioGateway(
+  config: AppConfig,
+  demoStore: InMemoryDemoRequestStore,
+): MedevioGateway {
   if (config.medevio.isDemo) {
-    return new DemoMedevioGateway(new InMemoryDemoRequestStore());
+    return new DemoMedevioGateway(demoStore);
   }
   return new LiveMedevioGateway(config.medevio);
+}
+
+function createSimulationPort(
+  medevio: MedevioGateway,
+): PatientRequestSimulationPort | null {
+  if (medevio.mode !== "demo") return null;
+  return medevio as DemoMedevioGateway;
 }
 
 function createTriageAnalysis(config: AppConfig) {
@@ -43,12 +56,19 @@ function createTriageAnalysis(config: AppConfig) {
 }
 
 export function createApplication(config: AppConfig = loadAppConfig()): Application {
-  const medevio = createMedevioGateway(config);
+  const demoStore = new InMemoryDemoRequestStore();
+  const medevio = createMedevioGateway(config, demoStore);
+  const triageAnalysis = createTriageAnalysis(config);
   return {
     config,
     medevio,
     requestQueue: new RequestQueueService(medevio),
-    triageAnalysis: createTriageAnalysis(config),
+    triageAnalysis,
+    simulatePatientRequest: new SimulatePatientRequestUseCase(
+      medevio,
+      createSimulationPort(medevio),
+      triageAnalysis,
+    ),
   };
 }
 
