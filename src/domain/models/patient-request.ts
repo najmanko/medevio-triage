@@ -28,6 +28,8 @@ export interface MedevioPatient {
   phone: string | null;
   identificationNumber: string | null;
   kind: string;
+  /** When provided by Medevio (e.g. FEMALE, MALE). */
+  gender?: string | null;
 }
 
 export interface UserEcrf {

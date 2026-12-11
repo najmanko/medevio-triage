@@ -75,7 +75,8 @@ describe("child fever heuristic reply", () => {
 
   it("vrací konkrétní bezpečnou odpověď pro rodiče, ne generickou", () => {
     const analysis = buildHeuristicAnalysis(childFeverRequest, childFeverMessages);
-    expect(analysis.suggestedReplyCs).toContain("paní/pane Svobodová");
+    expect(analysis.suggestedReplyCs).toContain("paní Svobodová");
+    expect(analysis.suggestedReplyCs).not.toContain("paní/pane");
     expect(analysis.suggestedReplyCs).toContain("paracetamol");
     expect(analysis.suggestedReplyCs).toContain("155");
     expect(analysis.suggestedReplyCs).not.toContain(

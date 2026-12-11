@@ -1,5 +1,6 @@
 import type { UrgencyBucket } from "@/domain/triage/triage-analysis-schema";
 import type { PatientRequestDetail } from "@/domain/models/patient-request";
+import { salutationService } from "@/domain/salutation/salutation-service";
 
 export interface ReplyContext {
   request: PatientRequestDetail;
@@ -37,16 +38,9 @@ export function buildReplyContext(
   };
 }
 
-export function parentSalutation(request: PatientRequestDetail): string {
-  return `Dobrý den, paní/pane ${request.patient.surname},`;
-}
-
-export function patientSalutation(request: PatientRequestDetail): string {
-  return `Dobrý den, ${request.patient.name},`;
-}
-
 export function openingSalutation(ctx: ReplyContext): string {
-  return ctx.isChildCase
-    ? parentSalutation(ctx.request)
-    : patientSalutation(ctx.request);
+  return salutationService.buildOpening({
+    patient: ctx.request.patient,
+    isChildCase: ctx.isChildCase,
+  });
 }

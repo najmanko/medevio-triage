@@ -13,6 +13,7 @@ import {
   type AnalyzerBackend,
   isGatewayAnalyzerAvailable,
 } from "@/infrastructure/config/analyzer-selection";
+import { GATEWAY_ANALYZE_TIMEOUT_MS } from "@/infrastructure/config/gateway-analyzer-config";
 
 const SYSTEM_PROMPT = `Jsi asistent pro českou ordinaci používající Medevio. Pomáháš sestře/lékaři třídit pacientské požadavky.
 Pravidla:
@@ -88,11 +89,17 @@ export class LlmTriageAnalyzer implements TriageAnalyzerPort {
       clinicTagsAvailable: tagList,
     };
 
+    const abortSignal =
+      this.backend === "gateway"
+        ? AbortSignal.timeout(GATEWAY_ANALYZE_TIMEOUT_MS)
+        : undefined;
+
     const { object } = await generateObject({
       model: this.resolveModel(),
       schema: triageAnalysisSchema,
       system: SYSTEM_PROMPT,
       prompt: `Analyzuj tento požadavek:\n${JSON.stringify(context, null, 2)}`,
+      abortSignal,
     });
 
     return object;
