@@ -34,10 +34,10 @@ function LoginForm() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4">
-      <Card className="w-full max-w-sm">
+    <div className="flex min-h-screen items-center justify-center bg-background p-4">
+      <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle>Přístup do Triage</CardTitle>
+          <CardTitle className="font-heading text-xl">Přístup do Triage</CardTitle>
         </CardHeader>
         <CardContent>
           <form onSubmit={onSubmit} className="space-y-4">
@@ -52,8 +52,8 @@ function LoginForm() {
                 required
               />
             </div>
-            {error && <p className="text-sm text-red-600">{error}</p>}
-            <Button type="submit" className="w-full" disabled={loading}>
+            {error && <p className="text-sm text-destructive">{error}</p>}
+            <Button type="submit" size="lg" className="h-11 w-full" disabled={loading}>
               {loading ? "Ověřuji…" : "Přihlásit"}
             </Button>
           </form>

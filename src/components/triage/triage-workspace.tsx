@@ -2,7 +2,7 @@
 
 import { AlertTriangle, Bot, CheckCircle2, Loader2, Send } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { DataModeBadge } from "@/components/triage/data-mode-badge";
+import { TriageAppShell } from "@/components/layout/triage-app-shell";
 import { UrgencyBadge } from "@/components/triage/urgency-badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -157,24 +157,7 @@ export function TriageWorkspace({ initialRequestId }: { initialRequestId?: strin
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
-      <header className="border-b bg-white px-4 py-3 shadow-sm">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-xl font-semibold tracking-tight">Triage</h1>
-            <p className="text-sm text-muted-foreground">
-              AI fronta pacientských požadavků pro ordinaci
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <DataModeBadge demo={demo} />
-            <Button variant="outline" size="sm" onClick={() => void loadList()}>
-              Obnovit
-            </Button>
-          </div>
-        </div>
-      </header>
-
+  <TriageAppShell demo={demo} onRefresh={() => void loadList()}>
       {error && (
         <div className="mx-auto w-full max-w-7xl px-4 pt-3">
           <Alert variant="destructive">
@@ -184,7 +167,7 @@ export function TriageWorkspace({ initialRequestId }: { initialRequestId?: strin
         </div>
       )}
 
-      <main className="mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 gap-4 p-4 lg:grid-cols-[360px_1fr]">
+      <main className="mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 gap-4 p-4 lg:grid-cols-[min(100%,380px)_1fr]">
         <Card className="overflow-hidden">
           <CardHeader className="pb-2">
             <CardTitle className="text-base">Aktivní požadavky</CardTitle>
@@ -205,15 +188,16 @@ export function TriageWorkspace({ initialRequestId }: { initialRequestId?: strin
                       <button
                         type="button"
                         onClick={() => setSelectedId(item.id)}
-                        className={cn(
-                          "w-full px-4 py-3 text-left transition hover:bg-slate-100",
-                          selectedId === item.id && "bg-sky-50",
-                        )}
+                        className="medevio-queue-item"
+                        data-selected={selectedId === item.id ? "true" : "false"}
                       >
                         <div className="mb-1 flex items-center justify-between gap-2">
                           <UrgencyBadge urgency={item.triage.urgency} />
                           {item.hasUnreadMessage && (
-                            <Badge variant="outline" className="border-sky-500 text-sky-700">
+                            <Badge
+                              variant="outline"
+                              className="border-primary bg-card text-primary"
+                            >
                               Nepřečteno
                             </Badge>
                           )}
@@ -293,7 +277,7 @@ export function TriageWorkspace({ initialRequestId }: { initialRequestId?: strin
                     <h3 className="mb-2 text-sm font-semibold">Dotazník</h3>
                     <dl className="space-y-2 text-sm">
                       {(detail.request.questionnaire ?? []).map((row) => (
-                        <div key={row.label} className="rounded-md border bg-white px-3 py-2">
+                        <div key={row.label} className="medevio-inset-panel px-3 py-2">
                           <dt className="text-xs text-muted-foreground">{row.label}</dt>
                           <dd>{formatAnswerValue(row.value)}</dd>
                         </div>
@@ -306,7 +290,7 @@ export function TriageWorkspace({ initialRequestId }: { initialRequestId?: strin
                   </section>
                   <section>
                     <h3 className="mb-2 text-sm font-semibold">Konverzace</h3>
-                    <ScrollArea className="h-64 rounded-md border bg-white p-3">
+                    <ScrollArea className="medevio-inset-panel h-64 p-3">
                       <MessageThread messages={detail.messages} />
                     </ScrollArea>
                   </section>
@@ -386,7 +370,8 @@ export function TriageWorkspace({ initialRequestId }: { initialRequestId?: strin
                       className="min-h-40"
                     />
                     <Button
-                      className="w-full"
+                      size="lg"
+                      className="h-11 w-full text-base"
                       disabled={actionBusy || !reply.trim()}
                       onClick={() => void sendReply()}
                     >
@@ -406,7 +391,7 @@ export function TriageWorkspace({ initialRequestId }: { initialRequestId?: strin
                     {detail.tags.map((tag) => (
                       <label
                         key={tag.id}
-                        className="flex items-center gap-2 rounded-md border px-3 py-2 text-sm"
+                        className="medevio-inset-panel flex items-center gap-2 px-3 py-2 text-sm"
                       >
                         <Checkbox
                           checked={selectedTagIds.has(tag.id)}
@@ -427,7 +412,7 @@ export function TriageWorkspace({ initialRequestId }: { initialRequestId?: strin
                           <li key={r.id}>
                             <button
                               type="button"
-                              className="w-full rounded-md border px-3 py-2 text-left hover:bg-slate-50"
+                              className="medevio-inset-panel w-full px-3 py-2 text-left transition-colors hover:bg-muted"
                               onClick={() => setSelectedId(r.id)}
                             >
                               <p className="font-medium">{r.title}</p>
@@ -446,7 +431,7 @@ export function TriageWorkspace({ initialRequestId }: { initialRequestId?: strin
           ) : null}
         </div>
       </main>
-    </div>
+    </TriageAppShell>
   );
 }
 
@@ -467,10 +452,10 @@ function MessageThread({ messages }: { messages: PatientRequestMessage[] }) {
         <div
           key={m.id}
           className={cn(
-            "max-w-[92%] rounded-lg px-3 py-2 text-sm",
+            "max-w-[92%] rounded-[var(--medevio-radius-input)] px-3 py-2 text-sm",
             m.senderType === "PATIENT"
-              ? "bg-slate-100 text-slate-900"
-              : "ml-auto bg-sky-100 text-sky-950",
+              ? "medevio-message-patient"
+              : "medevio-message-staff ml-auto",
           )}
         >
           <p className="mb-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">

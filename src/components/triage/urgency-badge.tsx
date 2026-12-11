@@ -6,9 +6,12 @@ import {
 import { cn } from "@/lib/utils";
 
 const STYLES: Record<UrgencyBucket, string> = {
-  urgent: "bg-red-600 text-white hover:bg-red-600",
-  today: "bg-amber-500 text-white hover:bg-amber-500",
-  routine: "bg-slate-600 text-white hover:bg-slate-600",
+  urgent:
+    "bg-urgency-urgent text-urgency-urgent-foreground hover:bg-urgency-urgent",
+  today:
+    "bg-urgency-today text-urgency-today-foreground hover:bg-urgency-today",
+  routine:
+    "bg-urgency-routine text-urgency-routine-foreground hover:bg-urgency-routine",
 };
 
 export function UrgencyBadge({ urgency }: { urgency: UrgencyBucket }) {

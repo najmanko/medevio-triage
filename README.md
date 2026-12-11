@@ -34,6 +34,18 @@ Principles:
 - **Composition root:** `getApplication()` in `composition/create-application.ts`.
 - **Deterministic fallback:** heuristic analysis always available; LLM used only when configured.
 
+### Design
+
+Visual tokens live in `src/styles/medevio-tokens.css` and are wired into Tailwind/shadcn via `globals.css`. Components use semantic variables only (no scattered hex in feature code).
+
+Tokens were sampled from **public** Medevio pages (curl of HTML + linked CSS), not from private app repos:
+
+- [medevio.cz](https://www.medevio.cz) — marketing palette (mint accent `#5cd7b9`, page grey `#f8f8f8`, text `#212139`)
+- [my.medevio.dev](https://my.medevio.dev) — product UI (`LegacyUI` / `main` bundles): primary buttons `#07a996`, focus/caret `#3f51b5`, page `#f6f7fa`, borders `#e2e6ed`, body text `#3c3c4b` / muted `#64647d`, Inter + Montserrat
+- [developers.medevio.cz](https://developers.medevio.cz) — Scalar API docs only; no separate extension UI kit (we align with the clinic web app look)
+
+The header shows the product name **Triage** with a neutral icon—no Medevio logo and no claim of an official Medevio product.
+
 ### AI backends
 
 Priority: `OPENAI_API_KEY` → `ANTHROPIC_API_KEY` → **Vercel AI Gateway** (`AI_GATEWAY_API_KEY` locally, OIDC on Vercel) → heuristic fallback.

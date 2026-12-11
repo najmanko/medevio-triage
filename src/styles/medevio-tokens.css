@@ -1,0 +1,52 @@
+/**
+ * Design tokens derived from Medevio public surfaces (not copied from third-party repos).
+ * Sources: medevio.cz, my.medevio.dev (LegacyUI/main CSS), inline login fallback HTML.
+ */
+:root {
+  /* Brand */
+  --medevio-indigo: #3f51b5;
+  --medevio-brand-teal: #07a996;
+  --medevio-brand-mint: #26c296;
+  --medevio-brand-mint-bright: #5cd7b9;
+
+  /* Text */
+  --medevio-text-primary: #212139;
+  --medevio-text-secondary: #3c3c4b;
+  --medevio-text-muted: #64647d;
+
+  /* Surfaces */
+  --medevio-page-bg: #f6f7fa;
+  --medevio-surface: #ffffff;
+  --medevio-surface-muted: #f7f7f7;
+  --medevio-surface-teal: #f3fcf9;
+  --medevio-surface-teal-strong: #d4f3ea;
+
+  /* Borders */
+  --medevio-border: #e2e6ed;
+  --medevio-border-subtle: #e5e5e5;
+
+  /* Semantic */
+  --medevio-danger: #e4282a;
+  --medevio-urgent: #d20000;
+  --medevio-urgent-foreground: #ffffff;
+  --medevio-today: #ed8000;
+  --medevio-today-foreground: #ffffff;
+  --medevio-routine: #64647d;
+  --medevio-routine-foreground: #ffffff;
+
+  /* Radii */
+  --medevio-radius-button: 6px;
+  --medevio-radius-card: 12px;
+  --medevio-radius-input: 8px;
+
+  /* Shadows */
+  --medevio-shadow-card: 0 1px 2px rgba(29, 31, 50, 0.06),
+    0 4px 12px rgba(29, 31, 50, 0.04);
+  --medevio-shadow-button: 0 3px 7px rgba(0, 0, 0, 0.12);
+  --medevio-shadow-header: 0 1px 0 var(--medevio-border);
+
+  /* Typography (Inter primary; Montserrat for headings — loaded in layout) */
+  --medevio-font-sans: var(--font-inter), "Inter", -apple-system, BlinkMacSystemFont,
+    "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --medevio-font-heading: var(--font-montserrat), "Montserrat", var(--medevio-font-sans);
+}
