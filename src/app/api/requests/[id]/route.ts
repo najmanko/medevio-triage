@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { analyzePatientRequest } from "@/lib/ai/analyze";
 import { isAuthenticated } from "@/lib/auth/session";
@@ -6,6 +7,7 @@ import { medevioService } from "@/lib/medevio/service";
 type Params = { params: Promise<{ id: string }> };
 
 export async function GET(_request: Request, { params }: Params) {
+  await headers();
   if (!(await isAuthenticated())) {
     return NextResponse.json({ error: "Neautorizováno" }, { status: 401 });
   }
@@ -41,6 +43,7 @@ export async function GET(_request: Request, { params }: Params) {
 }
 
 export async function PATCH(request: Request, { params }: Params) {
+  await headers();
   if (!(await isAuthenticated())) {
     return NextResponse.json({ error: "Neautorizováno" }, { status: 401 });
   }

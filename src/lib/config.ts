@@ -1,6 +1,10 @@
+import { readEnvString } from "@/lib/cloudflare/env";
+
 const DEFAULT_API_BASE =
   "https://api.medevio.dev/external/v1/clinics/connect-test-jozef-najman";
 const DEFAULT_CLINIC_SLUG = "connect-test-jozef-najman";
+
+const DEFAULT_WORKERS_AI_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 
 function stripTrailingSlash(url: string) {
   return url.replace(/\/$/, "");
@@ -8,12 +12,11 @@ function stripTrailingSlash(url: string) {
 
 /** Medevio external API base including clinic path segment when using env override. */
 export function getMedevioConfig() {
-  const rawBase = process.env.MEDEVIO_API_BASE?.trim() || DEFAULT_API_BASE;
-  const apiKey = process.env.MEDEVIO_API_KEY?.trim();
+  const rawBase = readEnvString("MEDEVIO_API_BASE") || DEFAULT_API_BASE;
+  const apiKey = readEnvString("MEDEVIO_API_KEY");
   const isDemo = !apiKey;
 
-  let clinicSlug =
-    process.env.MEDEVIO_CLINIC_SLUG?.trim() || DEFAULT_CLINIC_SLUG;
+  let clinicSlug = readEnvString("MEDEVIO_CLINIC_SLUG") || DEFAULT_CLINIC_SLUG;
 
   let clinicBaseUrl = stripTrailingSlash(rawBase);
 
@@ -37,15 +40,10 @@ export function getMedevioConfig() {
 }
 
 export function getAppPassword() {
-  return process.env.APP_PASSWORD?.trim() || null;
+  return readEnvString("APP_PASSWORD") || null;
 }
 
-export function getAiModel() {
-  return process.env.AI_MODEL?.trim() || "google/gemini-2.5-flash";
-}
-
-export function hasAiGateway() {
-  return Boolean(
-    process.env.AI_GATEWAY_API_KEY?.trim() || process.env.VERCEL_OIDC_TOKEN,
-  );
+/** Workers AI model id (must start with @cf/ unless external provider env is set). */
+export function getAiModelId() {
+  return readEnvString("AI_MODEL") || DEFAULT_WORKERS_AI_MODEL;
 }

@@ -1,4 +1,3 @@
-import { createGateway } from "@ai-sdk/gateway";
 import { generateObject } from "ai";
 import {
   analysisCacheKey,
@@ -6,18 +5,24 @@ import {
   setCachedAnalysis,
 } from "@/lib/ai/cache";
 import { heuristicTriageAnalysis } from "@/lib/ai/heuristic";
+import { resolveLanguageModel } from "@/lib/ai/providers";
 import {
   triageAnalysisSchema,
   type TriageAnalysis,
 } from "@/lib/ai/triage-schema";
-import { getAiModel, hasAiGateway } from "@/lib/config";
 import type {
   MedevioTag,
   PatientRequestDetail,
   PatientRequestMessage,
 } from "@/lib/medevio/types";
 
-export type AnalysisSource = "ai" | "heuristic" | "cache";
+export type AnalysisSource =
+  | "ai"
+  | "heuristic"
+  | "cache"
+  | "openai"
+  | "anthropic"
+  | "workers-ai";
 
 export async function analyzePatientRequest(params: {
   request: PatientRequestDetail;
@@ -29,19 +34,19 @@ export async function analyzePatientRequest(params: {
       ? params.messages[params.messages.length - 1]!.id
       : null;
   const cacheKey = analysisCacheKey(params.request.id, lastMessageId);
-  const cached = getCachedAnalysis(cacheKey);
+  const cached = await getCachedAnalysis(cacheKey);
   if (cached) {
     return { analysis: cached, source: "cache" };
   }
 
-  if (!hasAiGateway()) {
+  const resolved = resolveLanguageModel();
+  if (!resolved) {
     const analysis = heuristicTriageAnalysis(params.request, params.messages);
-    setCachedAnalysis(cacheKey, analysis);
+    await setCachedAnalysis(cacheKey, analysis);
     return { analysis, source: "heuristic" };
   }
 
   try {
-    const gateway = createGateway();
     const tagList = params.tags.map((t) => t.name).join(", ") || "žádné";
 
     const context = {
@@ -60,7 +65,7 @@ export async function analyzePatientRequest(params: {
     };
 
     const { object } = await generateObject({
-      model: gateway(getAiModel()),
+      model: resolved.model,
       schema: triageAnalysisSchema,
       system: `Jsi asistent pro českou ordinaci používající Medevio. Pomáháš sestře/lékaři třídit pacientské požadavky.
 Pravidla:
@@ -73,11 +78,19 @@ Pravidla:
       prompt: `Analyzuj tento požadavek:\n${JSON.stringify(context, null, 2)}`,
     });
 
-    setCachedAnalysis(cacheKey, object);
-    return { analysis: object, source: "ai" };
+    await setCachedAnalysis(cacheKey, object);
+    const source: AnalysisSource =
+      resolved.provider === "workers-ai"
+        ? "workers-ai"
+        : resolved.provider === "openai"
+          ? "openai"
+          : resolved.provider === "anthropic"
+            ? "anthropic"
+            : "ai";
+    return { analysis: object, source };
   } catch {
     const analysis = heuristicTriageAnalysis(params.request, params.messages);
-    setCachedAnalysis(cacheKey, analysis);
+    await setCachedAnalysis(cacheKey, analysis);
     return { analysis, source: "heuristic" };
   }
 }
